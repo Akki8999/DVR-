@@ -434,8 +434,8 @@ public class DahuaService {
     public ResponseEntity<Object> getStorageInfo(String panelSerialNo) throws IOException {
 
         String responseBody = getDeviceInfo(
-                "http://192.168.1.23:90/cgi-bin/storageDevice.cgi?action=getDeviceAllInfo",
-                "admin@123", "admin", "192.168.1.23", "90");
+                "http://192.168.1.30:80/cgi-bin/storageDevice.cgi?action=getDeviceAllInfo",
+                "Admin@123", "admin", "192.168.1.23", "80");
 
         String[] lines = responseBody.split("\\r?\\n"); // More reliable split
 
@@ -635,6 +635,86 @@ public class DahuaService {
     }
 
 
+
+
+    public ResponseEntity<Object> getChannelNoForStream(String panelSerialNo) throws IOException {
+        try {
+            String responseBody = getDeviceInfo(
+                    "http://192.168.1.23:80/cgi-bin/LogicDeviceManager.cgi?action=getCameraAll",
+                    "admin@123", "admin", "192.168.1.23", "80"
+            );
+            log.info("Response Body:\n{}", responseBody);
+
+            String[] lines = responseBody.split("\\r?\\n");
+            Map<String, CameraChannelDetails> detailMap = new HashMap<>();
+
+            for (String line : lines) {
+                if (!line.contains("=")) continue;
+
+                String[] splitByEquals = line.split("=", 2);
+                if (splitByEquals.length != 2) continue;
+
+                String keyPath = splitByEquals[0].trim();
+                String value = splitByEquals[1].trim();
+
+                Matcher matcher = Pattern.compile("camera\\[(\\d+)](?:\\.DeviceInfo(?:\\.VideoInputs\\[\\d+])?)?\\.(.+)").matcher(keyPath);
+                if (!matcher.matches()) continue;
+
+                String index = String.valueOf(Integer.parseInt(matcher.group(1)) + 1);
+                String property = matcher.group(2);
+                String cameraKey = "Channel[" + index + "]";
+
+                CameraChannelDetails channel = detailMap.computeIfAbsent(cameraKey, k -> {
+                    CameraChannelDetails ccd = new CameraChannelDetails();
+                    ccd.setChannelName(cameraKey);
+                    return ccd;
+                });
+
+                switch (property) {
+                    case "Enable" -> channel.setEnabled(Boolean.parseBoolean(value));
+                    case "Address" -> channel.setIpAddress(value);
+                    case "Name" -> channel.setName(value);
+                    case "Mac" -> channel.setMac(value);
+                    case "DeviceType" -> channel.setDeviceType(value);
+                    case "DeviceClass" -> channel.setCameraName(value);
+                    case "SerialNo" -> channel.setSerialNo(value);
+                }
+            }
+
+            // Build list of all cameras
+            List<CameraChannelDetails> allChannels = new ArrayList<>(detailMap.values());
+
+            // Filter connected channels and extract numeric IDs
+            List<Integer> connectedChannelNumbers = allChannels.stream()
+                    .peek(ch -> {
+                        ch.setConnected(isDeviceConnected(ch));
+                        ch.setVendor("Dahua");
+                    })
+                    .filter(CameraChannelDetails::isConnected)
+                    .map(ch -> {
+                        Matcher m = Pattern.compile("Channel\\[(\\d+)]").matcher(ch.getChannelName());
+                        return m.find() ? Integer.parseInt(m.group(1)) : null;
+                    })
+                    .filter(Objects::nonNull)
+                    .sorted()
+                    .toList();
+
+            // Build clean custom response
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("totalConnected", connectedChannelNumbers.size());
+            response.put("connectedChannels", connectedChannelNumbers);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+
+        } catch (Exception e) {
+            log.error("Failed to fetch camera channel details", e);
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("error", "Error fetching camera details: " + e.getMessage());
+            return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+
     public Boolean isDeviceConnected(CameraChannelDetails channel) {
 
 
@@ -723,7 +803,7 @@ public class DahuaService {
 
 
     public ResponseEntity<Object> getPortInfo(String panelSerialNo) throws IOException {
-        String responseBody = getDeviceInfo("http://192.168.1.23:90/cgi-bin/storageDevice.cgi?action=factory.getPortInfo", "admin@123", "admin", "192.168.1.23", "90");
+        String responseBody = getDeviceInfo("http://192.168.1.30:80/cgi-bin/storageDevice.cgi?action=factory.getPortInfo", "Admin@123", "admin", "192.168.1.30", "80");
         String[] lines = responseBody.split("\\r?\\n");
         Map<String, String> portInfoMap = new HashMap<>();
         for (String line : lines) {

@@ -2,18 +2,11 @@ package com.Doritech.Dahua.Controller;
 
 import com.Doritech.Dahua.GenericException.GenericException;
 import com.Doritech.Dahua.Service.DahuaService;
-import jakarta.servlet.http.HttpServletResponse;
-import org.apache.http.HttpResponse;
-import org.apache.http.auth.AuthScope;
-import org.apache.http.auth.UsernamePasswordCredentials;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.BasicCredentialsProvider;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClients;
-import org.apache.http.util.EntityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -126,7 +119,18 @@ public class DahuaController {
         return dahuaClient.getCameraChannelInfo(panelSerialNo);
     }
 
-@PostMapping("/getTotalDaysOfRecording")
+
+    @GetMapping("/getAllChannelNoForStream")
+    public ResponseEntity<Object>getAllChannelNoForStream(@RequestParam String panelSerialNo) throws IOException, GenericException {
+        return dahuaClient.getChannelNoForStream(panelSerialNo);
+    }
+
+
+
+
+
+
+    @PostMapping("/getTotalDaysOfRecording")
     public ResponseEntity<Object>getTotalDaysOfRecording(@RequestParam String panelSerialNo) throws IOException, GenericException {
         return dahuaClient.getTotalDaysOfRecording(panelSerialNo);
     }
@@ -149,52 +153,6 @@ public ResponseEntity<Object>getLiveStream() throws Exception {
 
 
 
-    @GetMapping("/stream")
-
-    public void stream(HttpServletResponse response) {
-        System.err.println("streaming");
-        try {
-            BasicCredentialsProvider credentialsProvider = new BasicCredentialsProvider();
-            credentialsProvider.setCredentials(
-                    new AuthScope(null, -1),
-                    new UsernamePasswordCredentials(USERNAME, PASSWORD)
-            );
-
-            CloseableHttpClient httpClient = HttpClients.custom()
-                    .setDefaultCredentialsProvider(credentialsProvider)
-                    .build();
-
-            HttpGet httpGet = new HttpGet(CAMERA_URL);
-
-            HttpResponse cameraResponse = httpClient.execute(httpGet);
-
-            response.setContentType("multipart/x-mixed-replace; boundary=--boundary");
-
-            try (InputStream inputStream = cameraResponse.getEntity().getContent();
-                 OutputStream outputStream = response.getOutputStream()) {
-
-                byte[] buffer = new byte[8192];
-                int bytesRead;
-
-                while ((bytesRead = inputStream.read(buffer)) != -1) {
-
-                    System.err.println("bytesRead = " + bytesRead);
-                    outputStream.write(buffer, 0, bytesRead);
-                    outputStream.flush();
-                }
-
-            } finally {
-                EntityUtils.consume(cameraResponse.getEntity());
-                httpClient.close();
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            try {
-                response.sendError(500, "Streaming error: " + e.getMessage());
-            } catch (Exception ignored) {}
-        }
-    }
 
     @GetMapping("/bound-time")
     public ResponseEntity<String> getTime() {

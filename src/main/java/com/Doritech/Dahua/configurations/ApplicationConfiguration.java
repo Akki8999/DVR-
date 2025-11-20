@@ -19,9 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 public class ApplicationConfiguration {
 
     private final CustomUserDetailsService customUserDetailsService;
-
-    @Autowired
-      UserRepository userRepository;
+    private final UserRepository userRepository;
 
 
 

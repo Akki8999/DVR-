@@ -42,10 +42,11 @@ public class AuthenticationService {
         return null;
     }
     private User signupUser(RegisterUserDto input) {
+/*
 
         User user = new User();
         UserRoles userRoles = new UserRoles();
-        log.info("User registration started for email: {}", input.getEmail());
+        //log.info("User registration started for email: {}", input.getEmail());
 
         String encodedPassword = passwordEncoder.encode(input.getPassword());
         log.info("Encoded password: {}", encodedPassword);
@@ -63,9 +64,10 @@ public class AuthenticationService {
         userRoles.setUser(user);
 
         user.setUserRoles(userRoles);
+*/
 
 
-        return user;
+        return null;
     }
     public User authenticate(LoginUserDto input) throws GenericException {
 
@@ -73,7 +75,7 @@ public class AuthenticationService {
 
 
 
-        log.info("AuthenticationService::authenticate()::User authentication started for mobile: {}", input.getPhoneNumber());
+          log.info("AuthenticationService::authenticate()::User authentication started for mobile: {}", input.getPhoneNumber());
 
         Authentication authentication;
         try {
